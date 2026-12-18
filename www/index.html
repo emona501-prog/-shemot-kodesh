@@ -380,6 +380,7 @@ html.spl-on #hk-bar{display:none!important}
 .ln-cell{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.28);border:1px solid rgba(227,179,65,.18);border-radius:10px;padding:8px 4px}
 .ln-l{font-size:30px;line-height:1.5;color:#ffd97a;font-weight:700}.ln-n{font-size:16px;color:var(--ink)}.ln-v{font-size:13.5px;color:#cdb98f}
 .ln-rules{margin:12px 0 2px;padding:0 18px 0 0;font-size:15px;line-height:1.8;color:var(--ink2)}.ln-rules b{color:var(--gold)}.ln-rules li{margin-bottom:6px}
+.ln-diff{font-size:14.5px;color:var(--ink2);line-height:1.7;margin:2px 0 4px}
 </style>
 </head>
 <body>
@@ -3177,11 +3178,22 @@ const LETTER_NAMES = [
   ['ק','קוֹף','חולם','\u05B9'], ['ר','רֵישׁ','צירה','\u05B5'], ['ש','שִׁין','חיריק','\u05B4'],
   ['ת','תָּו','קמץ','\u05B8']
 ];
-// מסורת ההגייה של יוד וקוף: 'o' = יוֹד, קוֹף (חולם) · 'u' = יוּד, קוּף (שורוק)
-let letterYK = (function(){ try{ return localStorage.getItem('letterNikudYK')==='u' ? 'u' : 'o'; }catch(e){ return 'o'; } })();
+// מסורת שמות האותיות: 's' = ספרד (הטבלה שלמעלה) · 'a' = אשכנז · 't' = תימן
+// בכל מסורת רשומות רק האותיות ששמן נפתח בתנועה אחרת מזו שבטבלה
+const LETTER_TRAD = {
+  s: {},
+  a: { 'י':['יוּד','שורוק','\u05BB'], 'ק':['קוּף','שורוק','\u05BB'] },
+  t: { 'א':['אַלַף','פתח','\u05B7'], 'ל':['לַמֶד','פתח','\u05B7'], 'מ':['מִים','חיריק','\u05B4'],
+       'ס':['סְמָך','שווא','\u05B0'], 'צ':['צַאד','פתח','\u05B7'],
+       // שם שונה, אותה תנועה פותחת
+       'ב':['בֵּי','צירה','\u05B5'], 'ד':['דָּל','קמץ','\u05B8'], 'ו':['וָיו','קמץ','\u05B8'], 'ז':['זַאן','פתח','\u05B7'],
+       'ח':['חֵיתּ','צירה','\u05B5'], 'ט':['טֵיתּ','צירה','\u05B5'], 'י':['יוֹדּ','חולם','\u05B9'], 'כ':['כַּאף','פתח','\u05B7'],
+       'ע':['עַאן','פתח','\u05B7'], 'ת':['תָּיו','קמץ','\u05B8'] }
+};
+let letterYK = (function(){ try{ const v=localStorage.getItem('letterNikudYK'); return v==='u'||v==='a' ? 'a' : v==='t' ? 't' : 's'; }catch(e){ return 's'; } })();
 function letterRow(r){
-  if(letterYK==='u' && (r[0]==='י' || r[0]==='ק')) return [r[0], r[0]==='י' ? 'יוּד' : 'קוּף', 'שורוק', '\u05BB'];
-  return r;
+  const o = (LETTER_TRAD[letterYK]||{})[r[0]];
+  return o ? [r[0], o[0], o[1], o[2]] : r;
 }
 const LETTER_VOWEL = {};
 function buildLetterVowels(){ LETTER_NAMES.forEach(r=>{ const x=letterRow(r); LETTER_VOWEL[x[0]]=x[3]; }); }
@@ -3197,26 +3209,26 @@ function renderLetterPanel(){
   if(nikudMode!=='letter') return;
   const open = p.getAttribute('data-open')==='1';
   let h = '<div class="ln-head"><b>ניקוד לפי שם האות</b> — כל אות מנוקדת בתנועה שבה נפתח שמה.</div>'
-    + '<div class="ln-yk"><span>יוד וקוף:</span>'
-    + '<button type="button" class="nk-btn'+(letterYK==='o'?' nk-active':'')+'" onclick="setLetterYK(\'o\')">יוֹד · קוֹף (חולם)</button>'
-    + '<button type="button" class="nk-btn'+(letterYK==='u'?' nk-active':'')+'" onclick="setLetterYK(\'u\')">יוּד · קוּף (שורוק)</button></div>'
+    + '<div class="ln-yk"><span>מסורת:</span>'
+    + [['s','ספרד'],['a','אשכנז'],['t','תימן']].map(t=>'<button type="button" class="nk-btn'+(letterYK===t[0]?' nk-active':'')+'" onclick="setLetterYK(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>'
+    + '<div class="ln-diff">'+({s:'מסורת ספרד: יוֹד וקוֹף בחולם.',a:'מסורת אשכנז: כמו ספרד, אלא שיוּד וקוּף בשורוק.',t:'מסורת תימן: אַלַף, לַמֶד וצַאד בפתח · מִים בחיריק · סְמָך בשווא · יוֹדּ וקוֹף בחולם.'})[letterYK]+'</div>'
     + '<button type="button" class="ln-toggle" onclick="toggleLetterTable()">'+(open?'▲ הסתר את טבלת האותיות והכללים':'▼ הצג את טבלת האותיות והכללים')+'</button>';
   if(open){
     h += '<div class="ln-grid">' + LETTER_NAMES.map(r=>{ const x=letterRow(r);
       return '<div class="ln-cell"><span class="ln-l">'+x[0]+x[3]+'</span><span class="ln-n">'+x[1]+'</span><span class="ln-v">'+x[2]+'</span></div>'; }).join('') + '</div>'
       + '<ul class="ln-rules">'
-      + '<li><b>קמץ או פתח?</b> שניהם נשמעים "אַ", וההבדל הוא רק בסימן. קמץ: אלף, דלת, וו, למד, סמך, צדי, תו. פתח: זין, כף, עין.</li>'
+      + '<li><b>קמץ או פתח?</b> לכל אות ניקוד קבוע לפי שמה במסורת שנבחרה, כמו שמופיע בטבלה.</li>'
       + '<li><b>שורוק או קובוץ?</b> שניהם נשמעים "אוּ". שורוק נכתב רק עם האות ו (נוּן), ולכן על אות בודדת הוא מסומן בשלוש הנקודות של הקובוץ (נֻ).</li>'
       + '<li><b>חולם:</b> ביוֹד ובקוֹף החולם נכתב בשם האות עם ו. על האות הבודדת הוא מסומן כנקודה מעליה (יֹ, קֹ).</li>'
-      + '<li><b>יוד וקוף:</b> יש שתי מסורות הגייה — יוֹד/קוֹף ויוּד/קוּף. אפשר לבחור למעלה.</li>'
-      + '<li>הדגש שבשם האות (בֵּית, גִּימֶל, דָּלֶת, כַּף, פֵּא, תָּו) אינו מסומן על אותיות השם.</li>'
+      + '<li><b>המסורות:</b> שמות האותיות נמסרו בכל עדה במסורת משלה. ספרד ותימן — יוֹד וקוֹף; אשכנז — יוּד וקוּף; בתימן שונים גם שמות אלף, למד, מם, סמך וצדי.</li>'
+      + '<li>הדגש שבשם האות אינו מסומן על אותיות השם.</li>'
       + '</ul>';
   }
   p.innerHTML = h;
 }
 function toggleLetterTable(){ const p=document.getElementById('ln-panel'); p.setAttribute('data-open', p.getAttribute('data-open')==='1'?'0':'1'); renderLetterPanel(); }
 function setLetterYK(v){
-  letterYK = v==='u' ? 'u' : 'o';
+  letterYK = (v==='a'||v==='t') ? v : 's';
   try{ localStorage.setItem('letterNikudYK', letterYK); }catch(e){}
   buildLetterVowels(); renderLetterPanel();
   renderNames(currentType==='A' ? NAMES_A : NAMES_B);
