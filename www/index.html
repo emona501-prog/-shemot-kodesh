@@ -370,6 +370,16 @@ html.spl-on #hk-bar{display:none!important}
 .hx-bless{margin-top:14px;text-align:center;font-size:14.5px;color:#e3b341;line-height:1.7;font-weight:600}
 .hx-err{background:rgba(200,50,40,.18);border:1px solid rgba(255,110,90,.5);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14.5px;color:#ffd0c8}
 #hx-toast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2100;background:#1c1728;border:1px solid #e3b341;color:#ffd97a;border-radius:999px;padding:9px 18px;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.5);white-space:nowrap}
+
+/* ניקוד לפי שם האות — הסבר וטבלה */
+#ln-panel{margin:0 0 14px;background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:right}
+.ln-head{font-size:15.5px;line-height:1.7;color:var(--ink2)}.ln-head b{color:var(--gold)}
+.ln-yk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.ln-yk span{font-size:15px;color:#cdb98f;font-weight:600}
+.ln-toggle{margin-top:8px;background:none;border:none;color:var(--gold);font-family:inherit;font-size:15px;cursor:pointer;padding:6px 0}
+.ln-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px}
+.ln-cell{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.28);border:1px solid rgba(227,179,65,.18);border-radius:10px;padding:8px 4px}
+.ln-l{font-size:30px;line-height:1.5;color:#ffd97a;font-weight:700}.ln-n{font-size:16px;color:var(--ink)}.ln-v{font-size:13.5px;color:#cdb98f}
+.ln-rules{margin:12px 0 2px;padding:0 18px 0 0;font-size:15px;line-height:1.8;color:var(--ink2)}.ln-rules b{color:var(--gold)}.ln-rules li{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -581,8 +591,9 @@ document.getElementById('spl').addEventListener('click',dismissSplash,{once:true
       <button class="nk-btn nk-active" id="nk-none" onclick="setNikudMode('none')">ללא ניקוד</button>
       <button class="nk-btn" id="nk-auto" onclick="setNikudMode('auto')">אוטומטי (מהספר)</button>
       <button class="nk-btn" id="nk-manual" onclick="setNikudMode('manual')">עצמי לפי שם</button>
-      <button class="nk-btn" id="nk-letter" onclick="setNikudMode('letter')">שמות אותיות</button>
+      <button class="nk-btn" id="nk-letter" onclick="setNikudMode('letter')">לפי שם האות</button>
     </div>
+    <div id="ln-panel" data-open="0" style="display:none"></div>
     <div id="custom-color-panel" style="display:none;margin-top:8px;background:#0e0c04;border:1px solid #2a1a00;border-radius:10px;padding:14px">
       <div style="font-size:14px;color:#DAA520;margin-bottom:8px;letter-spacing:.3px">🎨 בחירת צבע לשמות</div>
       <div style="font-size:13px;color:#bda05c;margin-bottom:8px">צבע אחיד לכל השמות — לחץ על צבע:</div>
@@ -3154,34 +3165,61 @@ let manualNikud = JSON.parse(localStorage.getItem('manualNikud72') || '{}');
 
 // ניקוד לפי שם האות: כל אות מקבלת את הניקוד של ההברה הפותחת בשמה
 // א→אָלֶף→קמץ, ב→בֵּית→צירה, ג→גִּימֶל→חיריק ...
-const LETTER_VOWEL = {
-  'א': 'ָ', // קמץ  — אָלֶף
-  'ב': 'ֵ', // צירה — בֵּית
-  'ג': 'ִ', // חיריק — גִּימֶל
-  'ד': 'ָ', // קמץ  — דָּלֶת
-  'ה': 'ֵ', // צירה — הֵא
-  'ו': 'ָ', // קמץ  — וָו
-  'ז': 'ַ', // פתח  — זַיִן
-  'ח': 'ֵ', // צירה — חֵית
-  'ט': 'ֵ', // צירה — טֵית
-  'י': 'ֹ', // חולם — יוֹד
-  'כ': 'ַ', // פתח  — כַּף
-  'ל': 'ָ', // קמץ  — לָמֶד
-  'מ': 'ֵ', // צירה — מֵם
-  'נ': 'ֻ', // קובוץ — נוּן
-  'ס': 'ָ', // קמץ  — סָמֶךְ
-  'ע': 'ַ', // פתח  — עַיִן
-  'פ': 'ֵ', // צירה — פֵּא
-  'צ': 'ָ', // קמץ  — צָדִי
-  'ק': 'ֹ', // חולם — קוֹף
-  'ר': 'ֵ', // צירה — רֵישׁ
-  'ש': 'ִ', // חיריק — שִׁין
-  'ת': 'ָ', // קמץ  — תָּו
-};
+// ניקוד לפי שם האות: כל אות מקבלת את התנועה הפותחת של שמה (אָלֶף → אָ, בֵּית → בֵ)
+// [אות, שם האות מנוקד, שם התנועה, סימן הניקוד]
+const LETTER_NAMES = [
+  ['א','אָלֶף','קמץ','\u05B8'], ['ב','בֵּית','צירה','\u05B5'], ['ג','גִּימֶל','חיריק','\u05B4'],
+  ['ד','דָּלֶת','קמץ','\u05B8'], ['ה','הֵא','צירה','\u05B5'], ['ו','וָו','קמץ','\u05B8'],
+  ['ז','זַיִן','פתח','\u05B7'], ['ח','חֵית','צירה','\u05B5'], ['ט','טֵית','צירה','\u05B5'],
+  ['י','יוֹד','חולם','\u05B9'], ['כ','כַּף','פתח','\u05B7'], ['ל','לָמֶד','קמץ','\u05B8'],
+  ['מ','מֵם','צירה','\u05B5'], ['נ','נוּן','שורוק','\u05BB'], ['ס','סָמֶךְ','קמץ','\u05B8'],
+  ['ע','עַיִן','פתח','\u05B7'], ['פ','פֵּא','צירה','\u05B5'], ['צ','צָדִי','קמץ','\u05B8'],
+  ['ק','קוֹף','חולם','\u05B9'], ['ר','רֵישׁ','צירה','\u05B5'], ['ש','שִׁין','חיריק','\u05B4'],
+  ['ת','תָּו','קמץ','\u05B8']
+];
+// מסורת ההגייה של יוד וקוף: 'o' = יוֹד, קוֹף (חולם) · 'u' = יוּד, קוּף (שורוק)
+let letterYK = (function(){ try{ return localStorage.getItem('letterNikudYK')==='u' ? 'u' : 'o'; }catch(e){ return 'o'; } })();
+function letterRow(r){
+  if(letterYK==='u' && (r[0]==='י' || r[0]==='ק')) return [r[0], r[0]==='י' ? 'יוּד' : 'קוּף', 'שורוק', '\u05BB'];
+  return r;
+}
+const LETTER_VOWEL = {};
+function buildLetterVowels(){ LETTER_NAMES.forEach(r=>{ const x=letterRow(r); LETTER_VOWEL[x[0]]=x[3]; }); }
+buildLetterVowels();
 function applyLetterNameNikud(baseName){
   // מסנן רק אותיות עבריות (U+05D0–U+05EA) ומוסיף ניקוד
   const stripped = [...baseName].filter(ch=>{const c=ch.codePointAt(0);return c>=0x05D0&&c<=0x05EA;}).join('');
   return [...stripped].map(ch=>{const v=LETTER_VOWEL[ch];return v?ch+v:ch;}).join('');
+}
+function renderLetterPanel(){
+  const p = document.getElementById('ln-panel'); if(!p) return;
+  p.style.display = nikudMode==='letter' ? 'block' : 'none';
+  if(nikudMode!=='letter') return;
+  const open = p.getAttribute('data-open')==='1';
+  let h = '<div class="ln-head"><b>ניקוד לפי שם האות</b> — כל אות מנוקדת בתנועה שבה נפתח שמה.</div>'
+    + '<div class="ln-yk"><span>יוד וקוף:</span>'
+    + '<button type="button" class="nk-btn'+(letterYK==='o'?' nk-active':'')+'" onclick="setLetterYK(\'o\')">יוֹד · קוֹף (חולם)</button>'
+    + '<button type="button" class="nk-btn'+(letterYK==='u'?' nk-active':'')+'" onclick="setLetterYK(\'u\')">יוּד · קוּף (שורוק)</button></div>'
+    + '<button type="button" class="ln-toggle" onclick="toggleLetterTable()">'+(open?'▲ הסתר את טבלת האותיות והכללים':'▼ הצג את טבלת האותיות והכללים')+'</button>';
+  if(open){
+    h += '<div class="ln-grid">' + LETTER_NAMES.map(r=>{ const x=letterRow(r);
+      return '<div class="ln-cell"><span class="ln-l">'+x[0]+x[3]+'</span><span class="ln-n">'+x[1]+'</span><span class="ln-v">'+x[2]+'</span></div>'; }).join('') + '</div>'
+      + '<ul class="ln-rules">'
+      + '<li><b>קמץ או פתח?</b> שניהם נשמעים "אַ", וההבדל הוא רק בסימן. קמץ: אלף, דלת, וו, למד, סמך, צדי, תו. פתח: זין, כף, עין.</li>'
+      + '<li><b>שורוק או קובוץ?</b> שניהם נשמעים "אוּ". שורוק נכתב רק עם האות ו (נוּן), ולכן על אות בודדת הוא מסומן בשלוש הנקודות של הקובוץ (נֻ).</li>'
+      + '<li><b>חולם:</b> ביוֹד ובקוֹף החולם נכתב בשם האות עם ו. על האות הבודדת הוא מסומן כנקודה מעליה (יֹ, קֹ).</li>'
+      + '<li><b>יוד וקוף:</b> יש שתי מסורות הגייה — יוֹד/קוֹף ויוּד/קוּף. אפשר לבחור למעלה.</li>'
+      + '<li>הדגש שבשם האות (בֵּית, גִּימֶל, דָּלֶת, כַּף, פֵּא, תָּו) אינו מסומן על אותיות השם.</li>'
+      + '</ul>';
+  }
+  p.innerHTML = h;
+}
+function toggleLetterTable(){ const p=document.getElementById('ln-panel'); p.setAttribute('data-open', p.getAttribute('data-open')==='1'?'0':'1'); renderLetterPanel(); }
+function setLetterYK(v){
+  letterYK = v==='u' ? 'u' : 'o';
+  try{ localStorage.setItem('letterNikudYK', letterYK); }catch(e){}
+  buildLetterVowels(); renderLetterPanel();
+  renderNames(currentType==='A' ? NAMES_A : NAMES_B);
 }
 
 function setNikudMode(mode){
@@ -3190,6 +3228,7 @@ function setNikudMode(mode){
     const b = document.getElementById('nk-'+m);
     if(b) b.classList.toggle('nk-active', m===mode);
   });
+  renderLetterPanel();
   renderNames(currentType==='A' ? NAMES_A : NAMES_B);
 }
 
