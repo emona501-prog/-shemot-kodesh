@@ -30,4 +30,4 @@ jobs:
         if: always()
         run: |
           git config user.name ci; git config user.email ci@local
-          git checkout -q --orphan widget-shots; git rm -rq --cached . ; git add -f out; git commit -qm "shots $GITHUB_SHA"; git push -qf origin widget-shots
+          git checkout -q --orphan widget-shots; git rm -rfq --cached . ; git add -f out; git commit -qm "shots $GITHUB_SHA"; git push -qf origin widget-shots
