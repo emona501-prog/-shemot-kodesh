@@ -48,7 +48,7 @@ public class WidgetShots {
                 host.startListening();
                 FrameLayout f = new FrameLayout(act);
                 f.setBackgroundColor(0xFF56708A);
-                hv[0] = host.createView(act, id, awm.getAppWidgetInfo(id));
+                hv[0] = host.createView(ctx, id, awm.getAppWidgetInfo(id));
                 hv[0].setPadding(0, 0, 0, 0);
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int)(w*d), (int)(h*d), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = (int)(60*d);
