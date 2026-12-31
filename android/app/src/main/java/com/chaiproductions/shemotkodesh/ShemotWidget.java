@@ -241,7 +241,6 @@ public class ShemotWidget extends AppWidgetProvider {
         int color = WidgetData.COLOR[idx];
 
         // texts (ids missing from a layout are simply skipped by RemoteViews)
-        rv.setTextViewText(R.id.w_name, WidgetData.NIKUD[idx]);
         rv.setTextViewText(R.id.w_head, WidgetData.S_SHEM + " " + (idx + 1)
                 + (w > 0 && w < 300 ? "" : " " + WidgetData.S_OF) + "  \u00B7  " + WidgetData.SEFIRA[idx]);
         rv.setTextColor(R.id.w_head, color);
@@ -252,7 +251,11 @@ public class ShemotWidget extends AppWidgetProvider {
         rv.setImageViewResource(R.id.b_auto, auto ? R.drawable.ic_w_pause : R.drawable.ic_w_play);
         rv.setViewVisibility(R.id.b_spin_t, w > 0 && w < 230 ? View.GONE : View.VISIBLE);
 
-        if (kind != KIND_SMALL) {
+        if (kind == KIND_SMALL) {
+            rv.setImageViewBitmap(R.id.w_name, drawName(ctx, idx));
+            rv.setContentDescription(R.id.w_name, WidgetData.NIKUD[idx]);
+            rv.setInt(R.id.w_segula, "setMaxLines", h >= 100 ? 2 : 1);
+        } else {
             rv.setImageViewBitmap(R.id.w_wheel, drawWheel(ctx, idx, compactWheel(ctx, awm, id)));
         }
 
@@ -273,7 +276,7 @@ public class ShemotWidget extends AppWidgetProvider {
         } else if (kind == KIND_LOW) {
             rv.setViewVisibility(R.id.w_pasuk, h < 112 ? View.GONE : View.VISIBLE);
             rv.setViewVisibility(R.id.b_auto,  w < 300 ? View.GONE : View.VISIBLE);
-            rv.setViewVisibility(R.id.b_spin_t, w < 300 ? View.GONE : View.VISIBLE);
+            rv.setViewVisibility(R.id.b_spin_t, w < 370 ? View.GONE : View.VISIBLE);
         } else if (kind == KIND_SMALL && w > 0) {
             rv.setViewVisibility(R.id.w_segula, h < 56 ? View.GONE : View.VISIBLE);
             rv.setViewVisibility(R.id.b_open,   w < 200 ? View.GONE : View.VISIBLE);
@@ -415,6 +418,20 @@ public class ShemotWidget extends AppWidgetProvider {
         p.setTextSize(R * 0.12f);
         canvas.drawText((highlight + 1) + " / " + COUNT, c, c + R * 0.42f, p);
 
+        return bmp;
+    }
+
+    /** The name alone, drawn to a bitmap: scales to the space and is never cut. */
+    static Bitmap drawName(Context ctx, int idx) {
+        String name = WidgetData.NIKUD[idx];
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(nameFont(ctx));
+        p.setTextSize(110f);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(0xFFF3D78E);
+        int w = (int) Math.ceil(p.measureText(name)) + 36;
+        Bitmap bmp = Bitmap.createBitmap(w, 150, Bitmap.Config.ARGB_8888);
+        new Canvas(bmp).drawText(name, w / 2f, 104f, p);
         return bmp;
     }
 
