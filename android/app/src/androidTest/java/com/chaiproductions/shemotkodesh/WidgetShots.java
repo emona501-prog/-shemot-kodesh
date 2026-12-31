@@ -14,7 +14,7 @@ import org.junit.Test;
 import java.io.*;
 
 public class WidgetShots {
-    static final int[][] SIZES = {{330,88},{330,115},{330,190},{330,290},{330,400},{245,190},{160,190},{160,290},{160,88},{245,115}};
+    static final int[][] SIZES = {{330,88},{330,115},{330,190},{330,290},{330,400},{245,190},{160,190},{160,290},{160,88},{245,115},{330,155},{160,130}};
     Instrumentation ins = InstrumentationRegistry.getInstrumentation();
 
     void sh(String c) throws Exception {
@@ -34,7 +34,7 @@ public class WidgetShots {
         final AppWidgetHost host = new AppWidgetHost(ctx, 77);
         final float d = ctx.getResources().getDisplayMetrics().density;
         final ComponentName cn = new ComponentName(ctx, ShemotWidget.class);
-        final int[] names = {0, 41, 50, 11, 71, 6, 26, 60, 33, 21};
+        final int[] names = {0, 41, 50, 11, 71, 6, 26, 60, 33, 21, 41, 51};
         for (int k = 0; k < SIZES.length; k++) {
             final int w = SIZES[k][0], h = SIZES[k][1];
             ctx.getSharedPreferences("ShemotWidgetPrefs", 0).edit().putInt("idx", names[k]).commit();
@@ -58,7 +58,7 @@ public class WidgetShots {
             awm.updateAppWidgetOptions(id, o);
             Thread.sleep(2500);
             sh("screencap -p /data/local/tmp/w_" + w + "x" + h + ".png");
-            if (k == 2 || k == 0 || k == 6) {
+            if (k == 2 || k == 0 || k == 1 || k == 6) {
                 int[] btn = {R.id.b_next, R.id.b_prev, R.id.w_wheel, R.id.w_tap, R.id.b_auto};
                 String[] nm = {"next", "prev", "wheel", "tap", "auto"};
                 for (int q = 0; q < btn.length; q++) {

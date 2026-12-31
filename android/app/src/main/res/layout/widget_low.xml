@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- wide and low: full-height wheel, text and buttons beside it -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="rtl" android:background="@drawable/widget_bg" android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+    <ImageView android:id="@+id/w_wheel" android:layout_width="98dp" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="גלגל השמות - לחיצה מגרילה שם" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:layout_marginStart="8dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_head" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFDAA520" android:textSize="12dp" android:maxLines="1" android:ellipsize="end" android:textDirection="rtl" android:textStyle="bold" />
+            <TextView android:id="@+id/w_segula" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFF3D78E" android:textSize="17dp" android:maxLines="1" android:ellipsize="end" android:textDirection="rtl" android:textStyle="bold" />
+            <TextView android:id="@+id/w_pasuk" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFE4DAC2" android:textSize="13dp" android:maxLines="1" android:ellipsize="end" android:textDirection="rtl" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="34dp" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="3dp">
+        <ImageView android:id="@+id/b_prev" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:scaleType="center" android:background="@drawable/widget_btn" android:src="@drawable/ic_w_prev" android:contentDescription="הקודם" />
+        <LinearLayout android:id="@+id/b_spin" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.6" android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:orientation="horizontal" android:gravity="center" android:background="@drawable/widget_btn_gold" android:contentDescription="גורל">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_spin" />
+            <TextView android:id="@+id/b_spin_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:maxLines="1" android:textColor="#FF1A1206" android:textSize="14dp" android:textStyle="bold" android:text="גורל" />
+        </LinearLayout>
+        <ImageView android:id="@+id/b_next" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:scaleType="center" android:background="@drawable/widget_btn" android:src="@drawable/ic_w_next" android:contentDescription="הבא" />
+        <ImageView android:id="@+id/b_auto" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:scaleType="center" android:background="@drawable/widget_btn" android:src="@drawable/ic_w_pause" android:contentDescription="החלפה אוטומטית" />
+        <ImageView android:id="@+id/b_open" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:layout_marginEnd="2dp" android:scaleType="center" android:background="@drawable/widget_btn" android:src="@drawable/ic_w_open" android:contentDescription="פתיחת האפליקציה" />
+    </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
