@@ -47,7 +47,7 @@ public class ShemotWidget extends AppWidgetProvider {
     static final String PREF_IDX  = "idx";
     static final String PREF_AUTO = "auto";
 
-    static final int KIND_SMALL = 0, KIND_MEDIUM = 1, KIND_LARGE = 2;
+    static final int KIND_SMALL = 0, KIND_MEDIUM = 1, KIND_LARGE = 2, KIND_LOW = 3;
 
     static final int WHEEL_PX = 440;
 
@@ -155,12 +155,18 @@ public class ShemotWidget extends AppWidgetProvider {
                         if (last) {
                             updateAll(ctx);
                         } else {
-                            Bitmap bmp = drawWheel(pos);
+                            Bitmap full = null, compact = null;
                             for (int id : ids) {
                                 int kind = kindFor(ctx, awm, id);
                                 if (kind == KIND_SMALL) continue;
                                 RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutFor(kind));
-                                rv.setImageViewBitmap(R.id.w_wheel, bmp);
+                                if (compactWheel(ctx, awm, id)) {
+                                    if (compact == null) compact = drawWheel(ctx, pos, true);
+                                    rv.setImageViewBitmap(R.id.w_wheel, compact);
+                                } else {
+                                    if (full == null) full = drawWheel(ctx, pos, false);
+                                    rv.setImageViewBitmap(R.id.w_wheel, full);
+                                }
                                 awm.partiallyUpdateAppWidget(id, rv);
                             }
                         }
@@ -194,15 +200,27 @@ public class ShemotWidget extends AppWidgetProvider {
         int[] s = sizeDp(ctx, awm, id);
         int w = s[0], h = s[1];
         if (w <= 0 || h <= 0) return KIND_MEDIUM;
-        if (h < 100) return KIND_SMALL;
+        if (h < 100 || (h < 150 && w < 230)) return KIND_SMALL;
+        if (h < 150) return KIND_LOW;
         // wide and not very tall -> wheel beside the text; otherwise wheel on top
         if (w >= 230 && h < 230 && w >= h * 1.25f) return KIND_MEDIUM;
         return KIND_LARGE;
     }
 
+    /** Small wheel on screen -> only the name in the centre, larger. */
+    static boolean compactWheel(Context ctx, AppWidgetManager awm, int id) {
+        int[] s = sizeDp(ctx, awm, id);
+        if (s[0] <= 0) return false;
+        int kind = kindFor(ctx, awm, id);
+        if (kind == KIND_LOW) return true;
+        if (kind == KIND_MEDIUM) return s[1] < 170 || s[0] < 300;
+        return s[0] < 200 || s[1] < 230;
+    }
+
     static int layoutFor(int kind) {
         if (kind == KIND_SMALL) return R.layout.widget_small;
         if (kind == KIND_LARGE) return R.layout.widget_large;
+        if (kind == KIND_LOW) return R.layout.widget_low;
         return R.layout.widget_medium;
     }
 
@@ -223,18 +241,22 @@ public class ShemotWidget extends AppWidgetProvider {
         int color = WidgetData.COLOR[idx];
 
         // texts (ids missing from a layout are simply skipped by RemoteViews)
-        rv.setTextViewText(R.id.w_name, WidgetData.NIKUD[idx]);
-        rv.setTextViewText(R.id.w_head, WidgetData.S_SHEM + " " + (idx + 1) + " " + WidgetData.S_OF
-                + "  \u00B7  " + WidgetData.SEFIRA[idx]);
+        rv.setTextViewText(R.id.w_head, WidgetData.S_SHEM + " " + (idx + 1)
+                + (w > 0 && w < 300 ? "" : " " + WidgetData.S_OF) + "  \u00B7  " + WidgetData.SEFIRA[idx]);
         rv.setTextColor(R.id.w_head, color);
         rv.setTextViewText(R.id.w_segula, WidgetData.SEGULA[idx]);
         rv.setTextViewText(R.id.w_pasuk, WidgetData.PASUK[idx]);
         rv.setTextViewText(R.id.w_src, WidgetData.SOURCE[idx]);
         rv.setTextViewText(R.id.w_tz, monthTziruf());
-        rv.setTextViewText(R.id.b_auto, auto ? WidgetData.S_PAUSE : WidgetData.S_PLAY);
+        rv.setImageViewResource(R.id.b_auto, auto ? R.drawable.ic_w_pause : R.drawable.ic_w_play);
+        rv.setViewVisibility(R.id.b_spin_t, w > 0 && w < 230 ? View.GONE : View.VISIBLE);
 
-        if (kind != KIND_SMALL) {
-            rv.setImageViewBitmap(R.id.w_wheel, drawWheel(idx));
+        if (kind == KIND_SMALL) {
+            rv.setImageViewBitmap(R.id.w_name, drawName(ctx, idx));
+            rv.setContentDescription(R.id.w_name, WidgetData.NIKUD[idx]);
+            rv.setInt(R.id.w_segula, "setMaxLines", h >= 100 ? 2 : 1);
+        } else {
+            rv.setImageViewBitmap(R.id.w_wheel, drawWheel(ctx, idx, compactWheel(ctx, awm, id)));
         }
 
         // fit the content to the actual size
@@ -248,8 +270,13 @@ public class ShemotWidget extends AppWidgetProvider {
             rv.setViewVisibility(R.id.b_auto,  narrow ? View.GONE : View.VISIBLE);
             rv.setViewVisibility(R.id.b_open,  w < 150 ? View.GONE : View.VISIBLE);
         } else if (kind == KIND_MEDIUM) {
-            rv.setViewVisibility(R.id.w_src,   h < 150 ? View.GONE : View.VISIBLE);
+            rv.setViewVisibility(R.id.w_src,   h < 175 ? View.GONE : View.VISIBLE);
+            rv.setInt(R.id.w_pasuk, "setMaxLines", h < 175 ? 2 : 3);
             rv.setViewVisibility(R.id.b_auto,  w < 280 ? View.GONE : View.VISIBLE);
+        } else if (kind == KIND_LOW) {
+            rv.setViewVisibility(R.id.w_pasuk, h < 112 ? View.GONE : View.VISIBLE);
+            rv.setViewVisibility(R.id.b_auto,  w < 300 ? View.GONE : View.VISIBLE);
+            rv.setViewVisibility(R.id.b_spin_t, w < 370 ? View.GONE : View.VISIBLE);
         } else if (kind == KIND_SMALL && w > 0) {
             rv.setViewVisibility(R.id.w_segula, h < 56 ? View.GONE : View.VISIBLE);
             rv.setViewVisibility(R.id.b_open,   w < 200 ? View.GONE : View.VISIBLE);
@@ -299,7 +326,7 @@ public class ShemotWidget extends AppWidgetProvider {
     // the name itself (with nikud) in the centre.
     // ---------------------------------------------------------------
 
-    static Bitmap drawWheel(int highlight) {
+    static Bitmap drawWheel(Context ctx, int highlight, boolean compact) {
         final int size = WHEEL_PX;
         final float c = size / 2f;
         final float R = size / 2f - 6f;
@@ -363,16 +390,18 @@ public class ShemotWidget extends AppWidgetProvider {
 
         // sefira (small, top)
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
-        p.setColor(hiColor);
-        p.setTextSize(R * 0.115f);
-        canvas.drawText(WidgetData.SEFIRA[highlight], c, c - R * 0.33f, p);
+        if (!compact) {
+            p.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
+            p.setColor(hiColor);
+            p.setTextSize(R * 0.13f);
+            canvas.drawText(WidgetData.SEFIRA[highlight], c, c - R * 0.33f, p);
+        }
 
         // the name
         String name = WidgetData.NIKUD[highlight];
-        p.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        p.setTypeface(nameFont(ctx));
         p.setColor(0xFFF3D78E);
-        float ts = R * 0.40f;
+        float ts = R * (compact ? 0.52f : 0.42f);
         p.setTextSize(ts);
         float maxW = R * 0.98f;
         float tw = p.measureText(name);
@@ -381,13 +410,43 @@ public class ShemotWidget extends AppWidgetProvider {
         canvas.drawText(name, c, c + ts * 0.30f, p);
         p.clearShadowLayer();
 
+        if (compact) return bmp;
+
         // number (small, bottom)
         p.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
-        p.setColor(0xFF8A7A5A);
-        p.setTextSize(R * 0.105f);
+        p.setColor(0xFFA8966F);
+        p.setTextSize(R * 0.12f);
         canvas.drawText((highlight + 1) + " / " + COUNT, c, c + R * 0.42f, p);
 
         return bmp;
+    }
+
+    /** The name alone, drawn to a bitmap: scales to the space and is never cut. */
+    static Bitmap drawName(Context ctx, int idx) {
+        String name = WidgetData.NIKUD[idx];
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(nameFont(ctx));
+        p.setTextSize(110f);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(0xFFF3D78E);
+        int w = (int) Math.ceil(p.measureText(name)) + 36;
+        Bitmap bmp = Bitmap.createBitmap(w, 150, Bitmap.Config.ARGB_8888);
+        new Canvas(bmp).drawText(name, w / 2f, 104f, p);
+        return bmp;
+    }
+
+    private static Typeface sFont;
+
+    /** The app's own Hebrew font, so the nikud sits right on every phone. */
+    static Typeface nameFont(Context ctx) {
+        if (sFont == null) {
+            try {
+                sFont = Typeface.createFromAsset(ctx.getAssets(), "widget_name.ttf");
+            } catch (Exception e) {
+                sFont = Typeface.create(Typeface.SERIF, Typeface.BOLD);
+            }
+        }
+        return sFont;
     }
 
     // ---------------------------------------------------------------
